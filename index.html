@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atomy Team Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #1a3a5c;
+    --primary-light: #2563a8;
+    --accent: #e8a020;
+    --accent-light: #fef3dc;
+    --bg: #f0f4f8;
+    --card: #ffffff;
+    --text: #1e293b;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --success: #16a34a;
+    --success-bg: #dcfce7;
+    --danger: #dc2626;
+    --danger-bg: #fee2e2;
+    --warning: #d97706;
+    --warning-bg: #fef3c7;
+    --sidebar-w: 240px;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Hind Siliguri', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* ── AUTH ── */
+  #auth-screen {
+    min-height: 100vh;
+    background: linear-gradient(135deg, var(--primary) 0%, #0f2642 60%, #1a3a5c 100%);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .auth-card {
+    background: white; border-radius: 20px; padding: 40px 36px;
+    width: 100%; max-width: 400px;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.3);
+  }
+  .auth-logo { text-align: center; margin-bottom: 28px; }
+  .auth-logo .logo-icon {
+    width: 64px; height: 64px; background: var(--primary);
+    border-radius: 16px; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 28px; margin-bottom: 12px;
+  }
+  .auth-logo h1 { font-size: 22px; font-weight: 700; color: var(--primary); }
+  .auth-logo p { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+  .form-group input, .form-group select {
+    width: 100%; padding: 12px 14px; border: 2px solid var(--border);
+    border-radius: 10px; font-size: 14px; font-family: inherit;
+    transition: border-color .2s; outline: none; background: white;
+  }
+  .form-group input:focus, .form-group select:focus { border-color: var(--primary-light); }
+  .btn-primary {
+    width: 100%; padding: 13px; background: var(--primary);
+    color: white; border: none; border-radius: 10px; font-size: 15px;
+    font-weight: 600; font-family: inherit; cursor: pointer;
+    transition: background .2s; margin-top: 4px;
+  }
+  .btn-primary:hover { background: var(--primary-light); }
+  .auth-error {
+    background: var(--danger-bg); color: var(--danger);
+    padding: 10px 14px; border-radius: 8px; font-size: 13px;
+    margin-top: 12px; display: none;
+  }
+
+  /* ── APP LAYOUT ── */
+  #app { display: none; min-height: 100vh; }
+
+  /* Sidebar */
+  .sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0;
+    width: var(--sidebar-w); background: var(--primary);
+    display: flex; flex-direction: column; z-index: 100;
+    transform: translateX(-100%); transition: transform .3s;
+  }
+  .sidebar.open { transform: translateX(0); }
+  @media(min-width: 900px) { .sidebar { transform: translateX(0); } }
+
+  .sidebar-logo {
+    padding: 20px 20px 16px;
+    border-bottom: 1px solid rgba(255,255,255,.1);
+  }
+  .sidebar-logo h2 { color: white; font-size: 16px; font-weight: 700; }
+  .sidebar-logo span { color: var(--accent); font-size: 12px; }
+
+  .sidebar-user {
+    padding: 16px 20px;
+    border-bottom: 1px solid rgba(255,255,255,.1);
+  }
+  .sidebar-user .user-name { color: white; font-size: 14px; font-weight: 600; }
+  .sidebar-user .user-rank {
+    display: inline-block; background: var(--accent); color: white;
+    font-size: 11px; padding: 2px 8px; border-radius: 20px; margin-top: 4px;
+  }
+
+  .sidebar-nav { flex: 1; padding: 12px 0; overflow-y: auto; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 20px; color: rgba(255,255,255,.7);
+    cursor: pointer; transition: all .2s; font-size: 14px; font-weight: 500;
+  }
+  .nav-item:hover { background: rgba(255,255,255,.08); color: white; }
+  .nav-item.active { background: rgba(255,255,255,.15); color: white; }
+  .nav-item .icon { font-size: 18px; width: 22px; text-align: center; }
+  .nav-section { padding: 12px 20px 4px; font-size: 10px; color: rgba(255,255,255,.4); text-transform: uppercase; letter-spacing: 1px; }
+
+  .sidebar-footer { padding: 16px 20px; border-top: 1px solid rgba(255,255,255,.1); }
+  .btn-logout {
+    width: 100%; padding: 10px; background: rgba(255,255,255,.1);
+    color: white; border: none; border-radius: 8px; font-size: 13px;
+    font-family: inherit; cursor: pointer; transition: background .2s;
+  }
+  .btn-logout:hover { background: rgba(255,255,255,.2); }
+
+  /* Main content */
+  .main {
+    margin-left: 0; padding: 0;
+    transition: margin-left .3s;
+    min-height: 100vh;
+  }
+  @media(min-width: 900px) { .main { margin-left: var(--sidebar-w); } }
+
+  .topbar {
+    background: white; padding: 14px 20px;
+    display: flex; align-items: center; gap: 12px;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 50;
+  }
+  .menu-toggle {
+    background: none; border: none; cursor: pointer; font-size: 22px;
+    padding: 4px; display: block;
+  }
+  @media(min-width: 900px) { .menu-toggle { display: none; } }
+  .topbar-title { font-size: 17px; font-weight: 700; color: var(--primary); flex: 1; }
+
+  .content { padding: 20px; }
+
+  /* Overlay */
+  .overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,.4); z-index: 90;
+  }
+  .overlay.show { display: block; }
+  @media(min-width: 900px) { .overlay { display: none !important; } }
+
+  /* ── PAGES ── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* Stats grid */
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;
+    margin-bottom: 20px;
+  }
+  @media(min-width: 600px) { .stats-grid { grid-template-columns: repeat(4, 1fr); } }
+  .stat-card {
+    background: white; border-radius: var(--radius); padding: 16px;
+    border: 1px solid var(--border);
+  }
+  .stat-card .stat-icon { font-size: 22px; margin-bottom: 8px; }
+  .stat-card .stat-value { font-size: 22px; font-weight: 700; color: var(--primary); }
+  .stat-card .stat-label { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  /* Card */
+  .card {
+    background: white; border-radius: var(--radius);
+    border: 1px solid var(--border); margin-bottom: 16px; overflow: hidden;
+  }
+  .card-header {
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .card-header h3 { font-size: 15px; font-weight: 700; color: var(--primary); }
+  .card-body { padding: 16px 18px; }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: var(--bg); padding: 10px 12px; text-align: left; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+  td { padding: 10px 12px; border-top: 1px solid var(--border); vertical-align: middle; }
+  tr:hover td { background: #f8fafc; }
+
+  /* Badge */
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 600;
+  }
+  .badge-green { background: var(--success-bg); color: var(--success); }
+  .badge-red { background: var(--danger-bg); color: var(--danger); }
+  .badge-yellow { background: var(--warning-bg); color: var(--warning); }
+  .badge-blue { background: #dbeafe; color: #1d4ed8; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 14px; border-radius: 8px; font-size: 13px;
+    font-weight: 600; font-family: inherit; cursor: pointer;
+    border: none; transition: all .2s;
+  }
+  .btn-sm { padding: 6px 10px; font-size: 12px; }
+  .btn-blue { background: var(--primary); color: white; }
+  .btn-blue:hover { background: var(--primary-light); }
+  .btn-accent { background: var(--accent); color: white; }
+  .btn-accent:hover { background: #c8851a; }
+  .btn-outline { background: white; color: var(--primary); border: 2px solid var(--primary); }
+  .btn-outline:hover { background: var(--primary); color: white; }
+  .btn-danger { background: var(--danger); color: white; }
+
+  /* Modal */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,.5); z-index: 200;
+    align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: white; border-radius: 16px; width: 100%; max-width: 480px;
+    max-height: 90vh; overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,.3);
+  }
+  .modal-header {
+    padding: 18px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; background: white;
+  }
+  .modal-header h3 { font-size: 16px; font-weight: 700; }
+  .modal-close { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--text-muted); }
+  .modal-body { padding: 20px; }
+  .modal-footer { padding: 16px 20px; border-top: 1px solid var(--border); display: flex; gap: 10px; justify-content: flex-end; }
+
+  /* Form */
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-group select { appearance: none; }
+
+  /* PV bar */
+  .pv-bar { background: var(--border); border-radius: 20px; height: 8px; overflow: hidden; margin-top: 6px; }
+  .pv-fill { height: 100%; background: linear-gradient(90deg, var(--primary-light), var(--accent)); border-radius: 20px; transition: width .5s; }
+
+  /* Loading */
+  .loading { text-align: center; padding: 40px; color: var(--text-muted); font-size: 14px; }
+  .spinner { display: inline-block; width: 32px; height: 32px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin .8s linear infinite; margin-bottom: 10px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 24px; right: 20px; z-index: 999;
+    background: #1e293b; color: white; padding: 12px 18px;
+    border-radius: 10px; font-size: 13px; transform: translateY(80px);
+    opacity: 0; transition: all .3s; max-width: 280px;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.success { background: var(--success); }
+  #toast.error { background: var(--danger); }
+
+  /* Empty state */
+  .empty { text-align: center; padding: 40px 20px; color: var(--text-muted); }
+  .empty .empty-icon { font-size: 40px; margin-bottom: 10px; }
+  .empty p { font-size: 14px; }
+
+  /* Team tree */
+  .member-card-mini {
+    background: white; border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px;
+    display: flex; align-items: center; gap: 12px; margin-bottom: 10px;
+  }
+  .avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--primary); color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 700; flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+
+<!-- Auth Screen -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="logo-icon">🌿</div>
+      <h1>Atomy Team</h1>
+      <p>টিম ম্যানেজমেন্ট সিস্টেম</p>
+    </div>
+    <div class="form-group">
+      <label>ফোন নম্বর</label>
+      <input type="tel" id="login-phone" placeholder="01XXXXXXXXX">
+    </div>
+    <div class="form-group">
+      <label>পাসওয়ার্ড</label>
+      <input type="password" id="login-pass" placeholder="••••••••">
+    </div>
+    <button class="btn-primary" onclick="doLogin()">লগইন করুন</button>
+    <div class="auth-error" id="auth-error"></div>
+  </div>
+</div>
+
+<!-- App -->
+<div id="app">
+  <div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+  <!-- Sidebar -->
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <h2>🌿 Atomy Team</h2>
+      <span>Management System</span>
+    </div>
+    <div class="sidebar-user">
+      <div class="user-name" id="sidebar-name">লোড হচ্ছে...</div>
+      <span class="user-rank" id="sidebar-rank">—</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">মেনু</div>
+      <div class="nav-item active" onclick="showPage('dashboard')">
+        <span class="icon">📊</span> ড্যাশবোর্ড
+      </div>
+      <div class="nav-item" onclick="showPage('purchases')">
+        <span class="icon">🛍️</span> কেনার ইতিহাস
+      </div>
+      <div class="nav-item" onclick="showPage('pv')">
+        <span class="icon">⭐</span> আমার PV
+      </div>
+      <div class="nav-item" onclick="showPage('team')">
+        <span class="icon">👥</span> আমার টিম
+      </div>
+      <div id="admin-nav" style="display:none">
+        <div class="nav-section">অ্যাডমিন</div>
+        <div class="nav-item" onclick="showPage('all-members')">
+          <span class="icon">👤</span> সব মেম্বার
+        </div>
+        <div class="nav-item" onclick="showPage('add-purchase')">
+          <span class="icon">➕</span> কেনা এন্ট্রি
+        </div>
+        <div class="nav-item" onclick="showPage('products')">
+          <span class="icon">📦</span> পণ্য তালিকা
+        </div>
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn-logout" onclick="doLogout()">🚪 লগআউট</button>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+      <div class="topbar-title" id="page-title">ড্যাশবোর্ড</div>
+    </div>
+
+    <div class="content">
+      <!-- Dashboard -->
+      <div class="page active" id="page-dashboard">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon">⭐</div>
+            <div class="stat-value" id="stat-pv">—</div>
+            <div class="stat-label">মোট PV</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">💰</div>
+            <div class="stat-value" id="stat-spent">—</div>
+            <div class="stat-label">মোট খরচ (৳)</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-value" id="stat-team">—</div>
+            <div class="stat-label">টিম সদস্য</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">🛍️</div>
+            <div class="stat-value" id="stat-orders">—</div>
+            <div class="stat-label">মোট অর্ডার</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h3>সাম্প্রতিক কেনাকাটা</h3></div>
+          <div class="card-body">
+            <div class="table-wrap">
+              <table id="recent-purchases-table">
+                <thead><tr><th>তারিখ</th><th>পণ্য</th><th>পরিমাণ</th><th>টাকা</th><th>PV</th></tr></thead>
+                <tbody id="recent-purchases-body">
+                  <tr><td colspan="5"><div class="loading"><div class="spinner"></div><br>লোড হচ্ছে...</div></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Purchases -->
+      <div class="page" id="page-purchases">
+        <div class="card">
+          <div class="card-header">
+            <h3>কেনার ইতিহাস</h3>
+          </div>
+          <div class="card-body">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>ID</th><th>তারিখ</th><th>পণ্য</th><th>Qty</th><th>মোট টাকা</th><th>মোট PV</th><th>স্ট্যাটাস</th></tr></thead>
+                <tbody id="purchases-body">
+                  <tr><td colspan="7"><div class="loading"><div class="spinner"></div></div></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PV -->
+      <div class="page" id="page-pv">
+        <div class="card">
+          <div class="card-header"><h3>আমার PV হিসাব</h3></div>
+          <div class="card-body" id="pv-body">
+            <div class="loading"><div class="spinner"></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>PV লেনদেন</h3></div>
+          <div class="card-body">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>তারিখ</th><th>ধরন</th><th>PV</th><th>নোট</th></tr></thead>
+                <tbody id="pv-ledger-body">
+                  <tr><td colspan="4"><div class="loading"><div class="spinner"></div></div></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Team -->
+      <div class="page" id="page-team">
+        <div class="card">
+          <div class="card-header"><h3>আমার টিম</h3></div>
+          <div class="card-body" id="team-body">
+            <div class="loading"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- All Members (Admin) -->
+      <div class="page" id="page-all-members">
+        <div class="card">
+          <div class="card-header">
+            <h3>সব মেম্বার</h3>
+            <button class="btn btn-blue btn-sm" onclick="openAddMemberModal()">➕ নতুন মেম্বার</button>
+          </div>
+          <div class="card-body">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>ID</th><th>নাম</th><th>ফোন</th><th>স্পনসর</th><th>র‍্যাংক</th><th>স্ট্যাটাস</th><th>PV</th></tr></thead>
+                <tbody id="all-members-body">
+                  <tr><td colspan="7"><div class="loading"><div class="spinner"></div></div></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Add Purchase (Admin) -->
+      <div class="page" id="page-add-purchase">
+        <div class="card">
+          <div class="card-header"><h3>কেনা এন্ট্রি দিন</h3></div>
+          <div class="card-body">
+            <div class="form-group">
+              <label>মেম্বার</label>
+              <select id="pur-member"></select>
+            </div>
+            <div class="form-group">
+              <label>পণ্য</label>
+              <select id="pur-product" onchange="updatePurPrice()"></select>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>পরিমাণ (Qty)</label>
+                <input type="number" id="pur-qty" value="1" min="1" onchange="updatePurPrice()">
+              </div>
+              <div class="form-group">
+                <label>একক মূল্য (৳)</label>
+                <input type="number" id="pur-price">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>মোট টাকা (৳)</label>
+                <input type="text" id="pur-total" readonly style="background:#f8fafc">
+              </div>
+              <div class="form-group">
+                <label>মোট PV</label>
+                <input type="text" id="pur-pv-total" readonly style="background:#f8fafc">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>পেমেন্ট স্ট্যাটাস</label>
+              <select id="pur-status">
+                <option value="Paid">Paid</option>
+                <option value="Pending">Pending</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>নোট</label>
+              <input type="text" id="pur-note" placeholder="প্রয়োজনে লিখুন">
+            </div>
+            <button class="btn btn-blue" onclick="savePurchase()">💾 সেভ করুন</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Products (Admin) -->
+      <div class="page" id="page-products">
+        <div class="card">
+          <div class="card-header">
+            <h3>পণ্য তালিকা</h3>
+            <button class="btn btn-blue btn-sm" onclick="openAddProductModal()">➕ নতুন পণ্য</button>
+          </div>
+          <div class="card-body">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>ID</th><th>পণ্যের নাম</th><th>ক্যাটাগরি</th><th>মূল্য (৳)</th><th>PV</th><th>স্ট্যাটাস</th></tr></thead>
+                <tbody id="products-body">
+                  <tr><td colspan="6"><div class="loading"><div class="spinner"></div></div></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Member Modal -->
+<div class="modal-overlay" id="modal-member">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>নতুন মেম্বার যোগ করুন</h3>
+      <button class="modal-close" onclick="closeModal('modal-member')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>বাংলা নাম *</label>
+          <input type="text" id="m-name-bn" placeholder="মোঃ রাহিম">
+        </div>
+        <div class="form-group">
+          <label>English Name</label>
+          <input type="text" id="m-name-en" placeholder="Md Rahim">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>ফোন নম্বর *</label>
+          <input type="tel" id="m-phone" placeholder="01XXXXXXXXX">
+        </div>
+        <div class="form-group">
+          <label>Atomy ID</label>
+          <input type="text" id="m-atomy" placeholder="KH123456">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>দেশ</label>
+          <select id="m-country">
+            <option>Cambodia</option>
+            <option>USA</option>
+            <option>Korea</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>স্পনসর</label>
+          <select id="m-sponsor"><option value="">— কেউ নেই —</option></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>জয়েন তারিখ</label>
+          <input type="date" id="m-date">
+        </div>
+        <div class="form-group">
+          <label>র‍্যাংক</label>
+          <select id="m-rank">
+            <option>Consumer</option>
+            <option>Agent</option>
+            <option>Associate Master</option>
+            <option>Master</option>
+            <option>Sharon Rose</option>
+            <option>Diamond</option>
+            <option>Double Diamond</option>
+            <option>Triple Diamond</option>
+            <option>Crown</option>
+            <option>Imperial</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>পাসওয়ার্ড *</label>
+          <input type="text" id="m-pass" placeholder="লগইন পাসওয়ার্ড">
+        </div>
+        <div class="form-group">
+          <label>অ্যাডমিন?</label>
+          <select id="m-admin">
+            <option value="false">না</option>
+            <option value="true">হ্যাঁ</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-member')">বাতিল</button>
+      <button class="btn btn-blue" onclick="saveMember()">💾 সেভ করুন</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Product Modal -->
+<div class="modal-overlay" id="modal-product">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>নতুন পণ্য যোগ করুন</h3>
+      <button class="modal-close" onclick="closeModal('modal-product')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>বাংলা নাম *</label>
+          <input type="text" id="p-name-bn" placeholder="পণ্যের নাম">
+        </div>
+        <div class="form-group">
+          <label>English Name</label>
+          <input type="text" id="p-name-en">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>ক্যাটাগরি</label>
+          <input type="text" id="p-cat" placeholder="Health, Skincare...">
+        </div>
+        <div class="form-group">
+          <label>স্ট্যাটাস</label>
+          <select id="p-status"><option>Active</option><option>Inactive</option></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>মূল্য (৳) *</label>
+          <input type="number" id="p-price" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>PV *</label>
+          <input type="number" id="p-pv" placeholder="0">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-product')">বাতিল</button>
+      <button class="btn btn-blue" onclick="saveProduct()">💾 সেভ করুন</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- Firebase -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {
+  getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc,
+  query, where, orderBy, limit, serverTimestamp, updateDoc, increment
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCKJBoSP5gnolGfeqNsP1NI-Rjh9Mh58AE",
+  authDomain: "atomy-team.firebaseapp.com",
+  databaseURL: "https://atomy-team-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "atomy-team",
+  storageBucket: "atomy-team.firebasestorage.app",
+  messagingSenderId: "306462867791",
+  appId: "1:306462867791:web:09fb940c66cc81759cc53a",
+  measurementId: "G-25MLMW9Y2Q"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+let currentUser = null;
+let allMembers = [];
+let allProducts = [];
+
+window.db = db;
+window.currentUser = null;
+
+// ── Helpers ──
+function toast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show ' + type;
+  setTimeout(() => t.className = '', 3000);
+}
+
+function fmt(n) { return Number(n||0).toLocaleString('bn-BD'); }
+function fmtDate(ts) {
+  if (!ts) return '—';
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  return d.toLocaleDateString('bn-BD');
+}
+function genId(prefix, arr) {
+  const nums = arr.map(x => parseInt(x.id?.replace(prefix,'')||0)).filter(n=>!isNaN(n));
+  const next = nums.length ? Math.max(...nums)+1 : 1;
+  return prefix + String(next).padStart(3,'0');
+}
+
+// ── Auth ──
+window.doLogin = async function() {
+  const phone = document.getElementById('login-phone').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  const errEl = document.getElementById('auth-error');
+  errEl.style.display = 'none';
+
+  if (!phone || !pass) { errEl.textContent = 'ফোন ও পাসওয়ার্ড দিন'; errEl.style.display='block'; return; }
+
+  try {
+    const q = query(collection(db,'members'), where('phone','==',phone));
+    const snap = await getDocs(q);
+    if (snap.empty) { errEl.textContent = 'ফোন নম্বর পাওয়া যায়নি'; errEl.style.display='block'; return; }
+    const userDoc = snap.docs[0];
+    const data = userDoc.data();
+    if (data.password !== pass) { errEl.textContent = 'পাসওয়ার্ড ভুল'; errEl.style.display='block'; return; }
+    currentUser = { id: userDoc.id, ...data };
+    window.currentUser = currentUser;
+    startApp();
+  } catch(e) {
+    errEl.textContent = 'সমস্যা হয়েছে: ' + e.message; errEl.style.display='block';
+  }
+}
+
+window.doLogout = function() {
+  currentUser = null;
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+
+document.getElementById('login-pass').addEventListener('keydown', e => { if(e.key==='Enter') window.doLogin(); });
+
+async function startApp() {
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('sidebar-name').textContent = currentUser.name_bn;
+  document.getElementById('sidebar-rank').textContent = currentUser.rank || 'Consumer';
+  if (currentUser.is_admin) document.getElementById('admin-nav').style.display = 'block';
+  await loadAllData();
+  loadDashboard();
+}
+
+async function loadAllData() {
+  const [mSnap, pSnap] = await Promise.all([
+    getDocs(collection(db,'members')),
+    getDocs(collection(db,'products'))
+  ]);
+  allMembers = mSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+  allProducts = pSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => p.status === 'Active');
+}
+
+// ── Navigation ──
+window.showPage = function(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  const titles = {
+    'dashboard':'ড্যাশবোর্ড','purchases':'কেনার ইতিহাস','pv':'আমার PV',
+    'team':'আমার টিম','all-members':'সব মেম্বার','add-purchase':'কেনা এন্ট্রি','products':'পণ্য তালিকা'
+  };
+  document.getElementById('page-title').textContent = titles[page] || page;
+  closeSidebar();
+
+  if (page === 'dashboard') loadDashboard();
+  else if (page === 'purchases') loadPurchases();
+  else if (page === 'pv') loadPV();
+  else if (page === 'team') loadTeam();
+  else if (page === 'all-members') loadAllMembers();
+  else if (page === 'add-purchase') setupAddPurchase();
+  else if (page === 'products') loadProducts();
+}
+
+window.toggleSidebar = function() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('show');
+}
+window.closeSidebar = function() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+
+// ── Dashboard ──
+async function loadDashboard() {
+  try {
+    const q = query(collection(db,'purchases'), where('member_id','==',currentUser.id));
+    const snap = await getDocs(q);
+    const purchases = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+    const totalPV = purchases.reduce((s,p) => s + (p.total_pv||0), 0);
+    const totalSpent = purchases.reduce((s,p) => s + (p.total_price||0), 0);
+
+    const teamQ = query(collection(db,'members'), where('sponsor_id','==',currentUser.id));
+    const teamSnap = await getDocs(teamQ);
+
+    document.getElementById('stat-pv').textContent = fmt(totalPV);
+    document.getElementById('stat-spent').textContent = '৳' + fmt(totalSpent);
+    document.getElementById('stat-team').textContent = teamSnap.size;
+    document.getElementById('stat-orders').textContent = purchases.length;
+
+    const recent = purchases.sort((a,b) => {
+      const da = a.created_at?.toDate?.() || new Date(0);
+      const db2 = b.created_at?.toDate?.() || new Date(0);
+      return db2 - da;
+    }).slice(0,5);
+
+    const tbody = document.getElementById('recent-purchases-body');
+    tbody.innerHTML = recent.length ? recent.map(p => {
+      const prod = allProducts.find(x => x.id === p.product_id);
+      return `<tr>
+        <td>${fmtDate(p.created_at)}</td>
+        <td>${prod?.name_bn || p.product_id}</td>
+        <td>${p.qty}</td>
+        <td>৳${fmt(p.total_price)}</td>
+        <td>${fmt(p.total_pv)}</td>
+      </tr>`;
+    }).join('') : '<tr><td colspan="5"><div class="empty"><div class="empty-icon">🛍️</div><p>কোনো কেনাকাটা নেই</p></div></td></tr>';
+  } catch(e) { toast('ড্যাশবোর্ড লোড হয়নি: ' + e.message, 'error'); }
+}
+
+// ── Purchases ──
+async function loadPurchases() {
+  const tbody = document.getElementById('purchases-body');
+  try {
+    const q = query(collection(db,'purchases'), where('member_id','==',currentUser.id));
+    const snap = await getDocs(q);
+    const list = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a,b) => (b.created_at?.toDate?.()?.getTime()||0) - (a.created_at?.toDate?.()?.getTime()||0));
+
+    tbody.innerHTML = list.length ? list.map(p => {
+      const prod = allProducts.find(x => x.id === p.product_id);
+      const badge = p.payment_status === 'Paid' ? 'badge-green' : 'badge-yellow';
+      return `<tr>
+        <td><small>${p.id}</small></td>
+        <td>${fmtDate(p.created_at)}</td>
+        <td>${prod?.name_bn || p.product_id}</td>
+        <td>${p.qty}</td>
+        <td>৳${fmt(p.total_price)}</td>
+        <td>${fmt(p.total_pv)}</td>
+        <td><span class="badge ${badge}">${p.payment_status}</span></td>
+      </tr>`;
+    }).join('') : '<tr><td colspan="7"><div class="empty"><div class="empty-icon">🛍️</div><p>কোনো কেনাকাটা নেই</p></div></td></tr>';
+  } catch(e) { tbody.innerHTML = '<tr><td colspan="7">সমস্যা হয়েছে</td></tr>'; }
+}
+
+// ── PV ──
+async function loadPV() {
+  const pvBody = document.getElementById('pv-body');
+  const ledgerBody = document.getElementById('pv-ledger-body');
+  try {
+    const purQ = query(collection(db,'purchases'), where('member_id','==',currentUser.id));
+    const ledgerQ = query(collection(db,'pv_ledger'), where('member_id','==',currentUser.id));
+    const [purSnap, ledgerSnap] = await Promise.all([getDocs(purQ), getDocs(ledgerQ)]);
+
+    const earned = purSnap.docs.reduce((s,d) => s + (d.data().total_pv||0), 0);
+    const used = ledgerSnap.docs.filter(d => d.data().type==='used').reduce((s,d) => s + (d.data().pv||0), 0);
+    const remaining = earned - used;
+    const pct = earned > 0 ? Math.min(100, (remaining/earned)*100) : 0;
+
+    pvBody.innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px">
+        <div style="text-align:center;padding:16px;background:var(--bg);border-radius:10px">
+          <div style="font-size:22px;font-weight:700;color:var(--primary)">${fmt(earned)}</div>
+          <div style="font-size:12px;color:var(--text-muted)">অর্জিত PV</div>
+        </div>
+        <div style="text-align:center;padding:16px;background:var(--bg);border-radius:10px">
+          <div style="font-size:22px;font-weight:700;color:var(--danger)">${fmt(used)}</div>
+          <div style="font-size:12px;color:var(--text-muted)">ব্যবহৃত PV</div>
+        </div>
+        <div style="text-align:center;padding:16px;background:var(--accent-light);border-radius:10px">
+          <div style="font-size:22px;font-weight:700;color:var(--accent)">${fmt(remaining)}</div>
+          <div style="font-size:12px;color:var(--text-muted)">বাকি PV</div>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px">PV অগ্রগতি</div>
+      <div class="pv-bar"><div class="pv-fill" style="width:${pct}%"></div></div>`;
+
+    const ledgerList = ledgerSnap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a,b) => (b.created_at?.toDate?.()?.getTime()||0) - (a.created_at?.toDate?.()?.getTime()||0));
+
+    const typeLabel = { earned:'অর্জিত', used:'ব্যবহৃত', returned:'ফেরত' };
+    const typeBadge = { earned:'badge-green', used:'badge-red', returned:'badge-blue' };
+
+    ledgerBody.innerHTML = ledgerList.length ? ledgerList.map(l => `<tr>
+      <td>${fmtDate(l.created_at)}</td>
+      <td><span class="badge ${typeBadge[l.type]||'badge-blue'}">${typeLabel[l.type]||l.type}</span></td>
+      <td>${fmt(l.pv)}</td>
+      <td>${l.note||'—'}</td>
+    </tr>`).join('') : '<tr><td colspan="4"><div class="empty"><p>কোনো লেনদেন নেই</p></div></td></tr>';
+  } catch(e) { pvBody.innerHTML = '<p>সমস্যা হয়েছে</p>'; }
+}
+
+// ── Team ──
+async function loadTeam() {
+  const body = document.getElementById('team-body');
+  try {
+    const q = query(collection(db,'members'), where('sponsor_id','==',currentUser.id));
+    const snap = await getDocs(q);
+    const team = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+    if (!team.length) {
+      body.innerHTML = '<div class="empty"><div class="empty-icon">👥</div><p>আপনার টিমে এখনো কেউ নেই</p></div>';
+      return;
+    }
+    body.innerHTML = team.map(m => `
+      <div class="member-card-mini">
+        <div class="avatar">${(m.name_bn||'?')[0]}</div>
+        <div style="flex:1">
+          <div style="font-weight:600">${m.name_bn}</div>
+          <div style="font-size:12px;color:var(--text-muted)">${m.phone} · ${m.atomy_id||'—'}</div>
+        </div>
+        <span class="badge badge-blue">${m.rank||'Consumer'}</span>
+      </div>`).join('');
+  } catch(e) { body.innerHTML = '<p>সমস্যা হয়েছে</p>'; }
+}
+
+// ── All Members (Admin) ──
+async function loadAllMembers() {
+  const tbody = document.getElementById('all-members-body');
+  try {
+    await loadAllData();
+    // Get PV for each member
+    const pvMap = {};
+    const purSnap = await getDocs(collection(db,'purchases'));
+    purSnap.docs.forEach(d => {
+      const data = d.data();
+      pvMap[data.member_id] = (pvMap[data.member_id]||0) + (data.total_pv||0);
+    });
+
+    const sponsorMap = {};
+    allMembers.forEach(m => sponsorMap[m.id] = m.name_bn);
+
+    tbody.innerHTML = allMembers.map(m => {
+      const badge = m.status === 'Active' ? 'badge-green' : 'badge-red';
+      return `<tr>
+        <td><small>${m.id}</small></td>
+        <td>${m.name_bn}${m.is_admin ? ' 👑' : ''}</td>
+        <td>${m.phone}</td>
+        <td>${sponsorMap[m.sponsor_id]||'—'}</td>
+        <td><span class="badge badge-blue">${m.rank||'Consumer'}</span></td>
+        <td><span class="badge ${badge}">${m.status||'Active'}</span></td>
+        <td>${fmt(pvMap[m.id]||0)}</td>
+      </tr>`;
+    }).join('');
+  } catch(e) { tbody.innerHTML = '<tr><td colspan="7">সমস্যা হয়েছে</td></tr>'; }
+}
+
+// ── Add Purchase ──
+function setupAddPurchase() {
+  const mSel = document.getElementById('pur-member');
+  const pSel = document.getElementById('pur-product');
+  mSel.innerHTML = allMembers.map(m => `<option value="${m.id}">${m.name_bn} (${m.id})</option>`).join('');
+  pSel.innerHTML = allProducts.map(p => `<option value="${p.id}" data-price="${p.price}" data-pv="${p.pv}">${p.name_bn} (PV: ${p.pv})</option>`).join('');
+  updatePurPrice();
+}
+
+window.updatePurPrice = function() {
+  const pSel = document.getElementById('pur-product');
+  const opt = pSel.options[pSel.selectedIndex];
+  if (!opt) return;
+  const price = parseFloat(opt.dataset.price)||0;
+  const pv = parseFloat(opt.dataset.pv)||0;
+  const qty = parseInt(document.getElementById('pur-qty').value)||1;
+  document.getElementById('pur-price').value = price;
+  document.getElementById('pur-total').value = '৳' + fmt(price*qty);
+  document.getElementById('pur-pv-total').value = fmt(pv*qty);
+}
+
+window.savePurchase = async function() {
+  const memberId = document.getElementById('pur-member').value;
+  const productId = document.getElementById('pur-product').value;
+  const qty = parseInt(document.getElementById('pur-qty').value)||1;
+  const price = parseFloat(document.getElementById('pur-price').value)||0;
+  const pSel = document.getElementById('pur-product');
+  const opt = pSel.options[pSel.selectedIndex];
+  const unitPV = parseFloat(opt?.dataset.pv)||0;
+  const status = document.getElementById('pur-status').value;
+  const note = document.getElementById('pur-note').value;
+
+  if (!memberId || !productId) { toast('মেম্বার ও পণ্য বাছুন', 'error'); return; }
+
+  try {
+    const purSnap = await getDocs(collection(db,'purchases'));
+    const newId = genId('PUR', purSnap.docs.map(d => ({ id: d.id })));
+
+    await setDoc(doc(db,'purchases',newId), {
+      member_id: memberId,
+      product_id: productId,
+      qty, unit_price: price,
+      total_price: price * qty,
+      unit_pv: unitPV,
+      total_pv: unitPV * qty,
+      payment_status: status,
+      note,
+      created_by: currentUser.id,
+      created_at: serverTimestamp()
+    });
+
+    toast('কেনা সেভ হয়েছে ✓', 'success');
+    document.getElementById('pur-note').value = '';
+    document.getElementById('pur-qty').value = 1;
+    updatePurPrice();
+  } catch(e) { toast('সমস্যা: ' + e.message, 'error'); }
+}
+
+// ── Products ──
+async function loadProducts() {
+  const tbody = document.getElementById('products-body');
+  try {
+    const snap = await getDocs(collection(db,'products'));
+    const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    tbody.innerHTML = list.map(p => `<tr>
+      <td><small>${p.id}</small></td>
+      <td>${p.name_bn}<br><small style="color:var(--text-muted)">${p.name_en||''}</small></td>
+      <td>${p.category||'—'}</td>
+      <td>৳${fmt(p.price)}</td>
+      <td>${fmt(p.pv)}</td>
+      <td><span class="badge ${p.status==='Active'?'badge-green':'badge-red'}">${p.status}</span></td>
+    </tr>`).join('');
+  } catch(e) { tbody.innerHTML = '<tr><td colspan="6">সমস্যা হয়েছে</td></tr>'; }
+}
+
+// ── Modals ──
+window.openAddMemberModal = function() {
+  document.getElementById('m-sponsor').innerHTML =
+    '<option value="">— কেউ নেই —</option>' +
+    allMembers.map(m => `<option value="${m.id}">${m.name_bn} (${m.id})</option>`).join('');
+  document.getElementById('m-date').value = new Date().toISOString().split('T')[0];
+  document.getElementById('modal-member').classList.add('show');
+}
+window.openAddProductModal = function() {
+  document.getElementById('modal-product').classList.add('show');
+}
+window.closeModal = function(id) {
+  document.getElementById(id).classList.remove('show');
+}
+
+window.saveMember = async function() {
+  const nameBn = document.getElementById('m-name-bn').value.trim();
+  const phone = document.getElementById('m-phone').value.trim();
+  const pass = document.getElementById('m-pass').value.trim();
+  if (!nameBn || !phone || !pass) { toast('নাম, ফোন ও পাসওয়ার্ড আবশ্যক', 'error'); return; }
+
+  try {
+    const snap = await getDocs(collection(db,'members'));
+    const newId = genId('M', snap.docs.map(d => ({ id: d.id })));
+    await setDoc(doc(db,'members',newId), {
+      name_bn: nameBn,
+      name_en: document.getElementById('m-name-en').value.trim(),
+      phone,
+      atomy_id: document.getElementById('m-atomy').value.trim(),
+      country: document.getElementById('m-country').value,
+      sponsor_id: document.getElementById('m-sponsor').value || null,
+      join_date: document.getElementById('m-date').value,
+      rank: document.getElementById('m-rank').value,
+      status: 'Active',
+      password: pass,
+      is_admin: document.getElementById('m-admin').value === 'true',
+      created_at: serverTimestamp()
+    });
+    toast('মেম্বার যোগ হয়েছে ✓', 'success');
+    closeModal('modal-member');
+    await loadAllData();
+    loadAllMembers();
+  } catch(e) { toast('সমস্যা: ' + e.message, 'error'); }
+}
+
+window.saveProduct = async function() {
+  const nameBn = document.getElementById('p-name-bn').value.trim();
+  const price = parseFloat(document.getElementById('p-price').value)||0;
+  const pv = parseFloat(document.getElementById('p-pv').value)||0;
+  if (!nameBn || !price || !pv) { toast('নাম, মূল্য ও PV আবশ্যক', 'error'); return; }
+
+  try {
+    const snap = await getDocs(collection(db,'products'));
+    const newId = genId('P', snap.docs.map(d => ({ id: d.id })));
+    await setDoc(doc(db,'products',newId), {
+      name_bn: nameBn,
+      name_en: document.getElementById('p-name-en').value.trim(),
+      category: document.getElementById('p-cat').value.trim(),
+      price, pv,
+      status: document.getElementById('p-status').value,
+      created_at: serverTimestamp()
+    });
+    toast('পণ্য যোগ হয়েছে ✓', 'success');
+    closeModal('modal-product');
+    await loadAllData();
+    loadProducts();
+  } catch(e) { toast('সমস্যা: ' + e.message, 'error'); }
+}
+
+// ── Seed initial data ──
+async function seedIfEmpty() {
+  const snap = await getDocs(collection(db,'members'));
+  if (!snap.empty) return;
+
+  const members = [
+    { id:'M001', name_bn:'মোঃ মিজানুর রহমান', name_en:'Md Mizanur Rahman', phone:'01700000001', atomy_id:'KH123456', country:'Cambodia', sponsor_id:null, join_date:'2023-06-01', rank:'Diamond', status:'Active', password:'admin123', is_admin:true },
+    { id:'M002', name_bn:'জাহানারা হোসেন', name_en:'Jahanara Hosen', phone:'01800000002', atomy_id:'KH123457', country:'Cambodia', sponsor_id:'M001', join_date:'2023-08-15', rank:'Master', status:'Active', password:'pass123', is_admin:false },
+    { id:'M003', name_bn:'মোঃ আহসান হাবিব', name_en:'Md Ahsan Habib', phone:'01900000003', atomy_id:'KH123458', country:'Cambodia', sponsor_id:'M001', join_date:'2023-09-20', rank:'Agent', status:'Active', password:'pass123', is_admin:false },
+  ];
+  const products = [
+    { id:'P001', name_bn:'হেমোহিম', name_en:'HemoHIM', category:'Health', price:4500, pv:200, status:'Active' },
+    { id:'P002', name_bn:'অ্যাবসোলিউট সেলুলার অ্যাক্টিভ', name_en:'Absolute Cellular Active', category:'Health', price:3200, pv:150, status:'Active' },
+    { id:'P003', name_bn:'এটমি সানস্ক্রিন', name_en:'Atomy Sunscreen', category:'Skincare', price:1800, pv:80, status:'Active' },
+    { id:'P004', name_bn:'এটমি টুথপেস্ট', name_en:'Atomy Toothpaste', category:'Personal Care', price:800, pv:35, status:'Active' },
+    { id:'P005', name_bn:'এটমি শ্যাম্পু', name_en:'Atomy Shampoo', category:'Personal Care', price:1200, pv:55, status:'Active' },
+  ];
+
+  for (const m of members) await setDoc(doc(db,'members',m.id), { ...m, created_at: serverTimestamp() });
+  for (const p of products) await setDoc(doc(db,'products',p.id), { ...p, created_at: serverTimestamp() });
+}
+
+seedIfEmpty();
+</script>
+</body>
+</html>
